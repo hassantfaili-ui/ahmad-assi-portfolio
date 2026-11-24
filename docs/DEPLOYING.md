@@ -24,6 +24,10 @@ Keeping the site online should never depend on anyone else's account. If they
 are set up under someone else's login now, moving them later is a migration; at
 this point it is a signup form.
 
+The site currently runs in Hassan's Cloudflare account. The move into Ahmad's
+own account is written up step by step in
+[MOVING-TO-AHMADS-ACCOUNT.md](MOVING-TO-AHMADS-ACCOUNT.md).
+
 ---
 
 ## 1. The database

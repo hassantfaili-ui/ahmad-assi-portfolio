@@ -20,6 +20,14 @@
  * Neon connection string to hand.
  *
  *   node scripts/provision.mjs "postgresql://user:pass@host/db?sslmode=require"
+ *
+ * Moving to another Cloudflare account (docs/MOVING-TO-AHMADS-ACCOUNT.md):
+ *
+ *   CLOUDFLARE_ACCOUNT_ID=<new account> node scripts/provision.mjs --replace "postgresql://..."
+ *
+ * --replace overwrites the ids already in wrangler.jsonc instead of needing the
+ * placeholders, and pins the Worker to the new account with account_id, so a
+ * login that can see both accounts cannot deploy to the old one by accident.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -40,9 +48,59 @@ export function missingPlaceholders(config) {
   return PLACEHOLDERS.filter((placeholder) => !config.includes(placeholder));
 }
 
-function run(args, { capture = true } = {}) {
+/**
+ * The account the site lived in before it moved to Ahmad's. --replace refuses
+ * to create anything here: new namespaces and a Hyperdrive in the old account
+ * would be orphans the day they were made.
+ */
+export const FORMER_ACCOUNT_ID = 'bf04e9ad388836f3f549f762e3e07455';
+
+/** Account ids from the table `wrangler whoami` prints. */
+export function accountsFromWhoami(output) {
+  return [...output.matchAll(/│[^│\n]*│\s*([a-f0-9]{32})\s*│/g)].map((match) => match[1]);
+}
+
+/**
+ * Which account to provision into. CLOUDFLARE_ACCOUNT_ID wins, and must be one
+ * this login can see; otherwise the login must see exactly one account, because
+ * guessing between two is how resources end up in the wrong one.
+ */
+export function chooseAccount(visible, requested) {
+  if (requested) {
+    if (!visible.includes(requested)) return { error: `This login cannot see account ${requested}.` };
+    return { accountId: requested };
+  }
+  if (visible.length === 1) return { accountId: visible[0] };
+  return { error: 'This login can see more than one account. Set CLOUDFLARE_ACCOUNT_ID to the one to use.' };
+}
+
+/**
+ * Put new ids into wrangler.jsonc, whether the slots hold placeholders or the
+ * ids of an older account, and set account_id. Pure, for the tests.
+ */
+export function fillIds(config, { kvId, tagKvId, hyperdriveId, accountId }) {
+  const setBinding = (text, binding, id) => {
+    const pattern = new RegExp(`("binding":\\s*"${binding}",\\s*"id":\\s*")[^"]*(")`);
+    if (!pattern.test(text)) throw new Error(`wrangler.jsonc has no ${binding} binding to fill in.`);
+    return text.replace(pattern, `$1${id}$2`);
+  };
+  let next = setBinding(config, 'NEXT_INC_CACHE_KV', kvId);
+  next = setBinding(next, 'NEXT_TAG_CACHE_KV', tagKvId);
+  next = setBinding(next, 'HYPERDRIVE', hyperdriveId);
+  if (accountId) {
+    if (/"account_id":\s*"[^"]*"/.test(next)) {
+      next = next.replace(/("account_id":\s*")[^"]*(")/, `$1${accountId}$2`);
+    } else {
+      next = next.replace(/("name":\s*"[^"]*",\n)/, `$1  "account_id": "${accountId}",\n`);
+    }
+  }
+  return next;
+}
+
+function run(args, { capture = true, env = process.env } = {}) {
   const result = spawnSync('npx', ['wrangler', ...args], {
     encoding: 'utf8',
+    env,
     stdio: capture ? ['inherit', 'pipe', 'pipe'] : 'inherit',
   });
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
@@ -53,7 +111,8 @@ function run(args, { capture = true } = {}) {
 /* Everything below runs only when this file is the entry point, so the tests
    can import the placeholder check without spawning wrangler. */
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const connectionString = process.argv[2];
+  const replace = process.argv.includes('--replace');
+  const connectionString = process.argv.slice(2).find((arg) => arg !== '--replace');
 
   /* Signed in first. Every step below fails in a different confusing way without
      it, and none of them says "you are not logged in". */
@@ -73,23 +132,42 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   let config = readFileSync('wrangler.jsonc', 'utf8');
 
+  /* Every wrangler call below goes to this account, named explicitly. */
+  let accountId;
+  let env = process.env;
+  if (replace) {
+    const chosen = chooseAccount(accountsFromWhoami(who.output), process.env.CLOUDFLARE_ACCOUNT_ID?.trim());
+    if (chosen.error) {
+      console.error(`\n${chosen.error}\n`);
+      process.exit(1);
+    }
+    if (chosen.accountId === FORMER_ACCOUNT_ID) {
+      console.error('\nThat is the old account the site is moving out of. Set CLOUDFLARE_ACCOUNT_ID to Ahmad\'s.\n');
+      process.exit(1);
+    }
+    accountId = chosen.accountId;
+    env = { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId };
+    console.log(`\nProvisioning into account ${accountId}`);
+  }
+
   /* Checked before anything is created, because a resource made and then not
      written anywhere is worse than no resource at all. */
   const missing = missingPlaceholders(config);
-  if (missing.length > 0) {
+  if (!replace && missing.length > 0) {
     console.error(
       `\nwrangler.jsonc has no ${missing.join(', ')} left to fill in.\n\n` +
         'That means provisioning has already run and the real ids are in the file.\n' +
         'Running the creation steps again would only make new resources that\n' +
         'nothing points at. To reprovision from scratch, put the placeholders back\n' +
-        'into wrangler.jsonc first; to change one id, edit it in the file by hand.\n',
+        'into wrangler.jsonc first; to change one id, edit it in the file by hand.\n' +
+        'To move to a different Cloudflare account, use --replace.\n',
     );
     process.exit(1);
   }
 
   /* KV, for the rendered page cache. */
   console.log('\nCreating the page cache namespace');
-  const kv = run(['kv', 'namespace', 'create', 'NEXT_INC_CACHE_KV']);
+  const kv = run(['kv', 'namespace', 'create', 'NEXT_INC_CACHE_KV'], { env });
   const kvId = kv.output.match(/"?id"?\s*[:=]\s*"([a-f0-9]{32})"/i)?.[1];
   if (!kvId) {
     console.error('Could not read the namespace id out of that. Create it by hand and paste it in.');
@@ -100,7 +178,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
      record that a page is stale, so an admin edit saves to the database and the
      site keeps serving the old copy, silently and indefinitely. */
   console.log('\nCreating the tag cache namespace');
-  const tagKv = run(['kv', 'namespace', 'create', 'NEXT_TAG_CACHE_KV']);
+  const tagKv = run(['kv', 'namespace', 'create', 'NEXT_TAG_CACHE_KV'], { env });
   const tagKvId = tagKv.output.match(/"?id"?\s*[:=]\s*"([a-f0-9]{32})"/i)?.[1];
   if (!tagKvId) {
     console.error('Could not read the namespace id out of that. Create it by hand and paste it in.');
@@ -110,17 +188,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   /* Hyperdrive, so a Worker that lives for one request does not open a new
      Postgres connection every time. */
   console.log('\nCreating the database pool');
-  const hyperdrive = run(['hyperdrive', 'create', 'ahmadassi-db', `--connection-string=${connectionString}`]);
+  const hyperdrive = run(['hyperdrive', 'create', 'ahmadassi-db', `--connection-string=${connectionString}`], { env });
   const hyperdriveId = hyperdrive.output.match(/"?id"?\s*[:=]\s*"([a-f0-9]{32})"/i)?.[1];
   if (!hyperdriveId) {
     console.error('Could not read the Hyperdrive id out of that. Create it by hand and paste it in.');
     process.exit(1);
   }
 
-  config = config
-    .replace('PLACEHOLDER_KV_ID', kvId)
-    .replace('PLACEHOLDER_TAG_KV_ID', tagKvId)
-    .replace('PLACEHOLDER_HYPERDRIVE_ID', hyperdriveId);
+  config = fillIds(config, { kvId, tagKvId, hyperdriveId, accountId });
 
   writeFileSync('wrangler.jsonc', config);
 

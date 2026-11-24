@@ -95,6 +95,9 @@ async function main() {
   writeFileSync(join(scratch, '.dev.vars'), `DEPLOY_BRIDGE_TOKEN=${token}\n`, { mode: 0o600 });
   writeFileSync(previewConfig, JSON.stringify({
     name: `${config.name}-deploy-preview`,
+    /* Same account as the site. A login that can see two accounts would
+       otherwise stop and ask, or preview against the wrong one. */
+    ...(config.account_id ? { account_id: config.account_id } : {}),
     main: join(ROOT, 'scripts/deploy-hyperdrive-worker.mjs'),
     compatibility_date: '2026-10-24', compatibility_flags: ['nodejs_compat'],
     hyperdrive: [{ binding: 'HYPERDRIVE', id: hyperdrive.id }],
