@@ -450,9 +450,13 @@ model JobApplication {
   /// The posting itself, pasted in. What the matching reads.
   posting String @default("")
 
-  /// saved, applied, interviewing, offer, closed. A string rather than an enum
-  /// so removing the module never leaves a stray type behind.
+  /// saved, applied, interviewing, offer, closed, or for a listing the job
+  /// feed pulled in, found or dismissed. A string rather than an enum so
+  /// removing the module never leaves a stray type behind.
   status String @default("saved")
+
+  /// When the board says the job was posted, for listings the feed found.
+  postedAt DateTime?
 
   coverLetter  String @default("")
   emailSubject String @default("")

@@ -13,14 +13,30 @@ export const STATUSES = [
   { value: 'closed', label: 'Closed' },
 ] as const;
 
-export type JobStatus = (typeof STATUSES)[number]['value'];
+/**
+ * Two more states for jobs the feed pulled in that Ahmad has not acted on yet.
+ * They live in the same table so a job keeps its history from found to offer,
+ * and so a listing he waved away does not come back on the next check.
+ */
+export const INBOX_STATUSES = [
+  { value: 'found', label: 'Found, not applied' },
+  { value: 'dismissed', label: 'Not for me' },
+] as const;
+
+export type TrackedStatus = (typeof STATUSES)[number]['value'];
+export type JobStatus = TrackedStatus | (typeof INBOX_STATUSES)[number]['value'];
 
 export function isStatus(value: unknown): value is JobStatus {
+  return [...STATUSES, ...INBOX_STATUSES].some((status) => status.value === value);
+}
+
+/** A stage of an application, as opposed to a listing still in the inbox. */
+export function isTracked(value: string): value is TrackedStatus {
   return STATUSES.some((status) => status.value === value);
 }
 
 export function statusLabel(value: string): string {
-  return STATUSES.find((status) => status.value === value)?.label ?? value;
+  return [...STATUSES, ...INBOX_STATUSES].find((status) => status.value === value)?.label ?? value;
 }
 
 export interface JobInput {

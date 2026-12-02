@@ -3,7 +3,9 @@ import type { Metadata } from 'next';
 import { SignedOut } from '@/components/admin/SignedOut';
 import { getIdentity } from '@/lib/access';
 import { JobsBoard } from '@/features/jobs/components/JobsBoard';
-import { todayInOttawa } from '@/features/jobs/form';
+import { FoundJobs } from '@/features/jobs/components/FoundJobs';
+import { isAdzunaConfigured } from '@/features/jobs/feeds';
+import { isTracked, todayInOttawa } from '@/features/jobs/form';
 import { listJobs } from '@/features/jobs/queries';
 
 /**
@@ -18,7 +20,14 @@ export default async function JobsPage() {
      request for this segment can render without re-running the layout. */
   if (!(await getIdentity())) return <SignedOut />;
 
-  const jobs = await listJobs();
+  const all = await listJobs();
+  const today = todayInOttawa();
+  /* Applications are what he has acted on; found listings wait above them,
+     newest posting first, and the ones he waved away are not shown at all. */
+  const found = all
+    .filter((job) => job.status === 'found')
+    .sort((a, b) => (b.postedAt || b.createdAt).localeCompare(a.postedAt || a.createdAt));
+  const jobs = all.flatMap((job) => (isTracked(job.status) ? [{ ...job, status: job.status }] : []));
 
   return (
     <div className="grid gap-8">
@@ -31,7 +40,23 @@ export default async function JobsPage() {
         </p>
       </header>
       <JobsBoard
-        today={todayInOttawa()}
+        today={today}
+        inbox={
+          <FoundJobs
+            today={today}
+            adzunaEnabled={isAdzunaConfigured()}
+            listings={found.map(({ id, title, company, location, source, url, postedAt, posting }) => ({
+              id,
+              title,
+              company,
+              location,
+              source,
+              url,
+              postedAt,
+              summary: posting.slice(0, 300),
+            }))}
+          />
+        }
         jobs={jobs.map(({ id, title, company, source, status, deadline, appliedAt, followUpOn, updatedAt }) => ({
           id,
           title,

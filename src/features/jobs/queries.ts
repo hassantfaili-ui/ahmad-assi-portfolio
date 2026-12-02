@@ -9,7 +9,7 @@ import { SITE, absolute, type LetterLinks, type LetterProfile } from './letter';
 import type { Candidate } from './match';
 
 /** A saved job, as the screens read it. Dates are calendar days. */
-export type JobRecord = JobInput & { id: string; createdAt: string; updatedAt: string };
+export type JobRecord = JobInput & { id: string; postedAt: string; createdAt: string; updatedAt: string };
 
 type Row = Awaited<ReturnType<typeof db.jobApplication.findMany>>[number];
 
@@ -33,6 +33,7 @@ function toRecord(row: Row): JobRecord {
     deadline: dateToDay(row.deadline),
     appliedAt: dateToDay(row.appliedAt),
     followUpOn: dateToDay(row.followUpOn),
+    postedAt: dateToDay(row.postedAt),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

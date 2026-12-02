@@ -11,7 +11,7 @@ import { runAction } from '@/lib/action-result';
 import { cn } from '@/lib/utils';
 
 import { setJobStatus } from '../actions';
-import { STATUSES, followUpDue, statusLabel, type JobStatus } from '../form';
+import { STATUSES, followUpDue, statusLabel, type TrackedStatus } from '../form';
 import { ROLE_SUGGESTIONS, SEARCH_LINKS } from '../search-links';
 import { QuickLog } from './QuickLog';
 
@@ -20,14 +20,14 @@ export interface JobRow {
   title: string;
   company: string;
   source: string;
-  status: JobStatus;
+  status: TrackedStatus;
   deadline: string;
   appliedAt: string;
   followUpOn: string;
   updatedAt: string;
 }
 
-type Filter = 'all' | 'due' | JobStatus;
+type Filter = 'all' | 'due' | TrackedStatus;
 
 function shortDay(day: string): string {
   if (!day) return '';
@@ -41,7 +41,7 @@ function shortDay(day: string): string {
  * themselves; tracking is everything he has decided is worth a look. A job
  * moves along by its stage, which changes right here without opening it.
  */
-export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
+export function JobsBoard({ jobs, today, inbox }: { jobs: JobRow[]; today: string; inbox?: React.ReactNode }) {
   const [role, setRole] = useState(ROLE_SUGGESTIONS[0]);
   const [filter, setFilter] = useState<Filter>('all');
   const [rows, setRows] = useState(jobs);
@@ -66,7 +66,7 @@ export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
     filter === 'all' ? true : filter === 'due' ? followUpDue(job, today) : job.status === filter,
   );
 
-  function changeStatus(id: string, status: JobStatus) {
+  function changeStatus(id: string, status: TrackedStatus) {
     const before = rows;
     setRows((current) => current.map((job) => (job.id === id ? { ...job, status } : job)));
     startTransition(async () => {
@@ -139,6 +139,8 @@ export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
           ))}
         </ul>
       </section>
+
+      {inbox}
 
       <section aria-labelledby="applications" className="grid gap-4">
         <div>
@@ -227,7 +229,7 @@ export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
                         id={`stage-${job.id}`}
                         value={job.status}
                         disabled={pending}
-                        onChange={(event) => changeStatus(job.id, event.target.value as JobStatus)}
+                        onChange={(event) => changeStatus(job.id, event.target.value as TrackedStatus)}
                         className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm"
                       >
                         {STATUSES.map((status) => (

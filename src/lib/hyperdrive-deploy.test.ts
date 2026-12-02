@@ -49,6 +49,7 @@ describe('the temporary production preview', () => {
     /* The admin Job hunt table, created only if missing so a rerun is a no-op. */
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS "JobApplication"');
     expect(sql).toContain('CREATE INDEX IF NOT EXISTS "JobApplication_status_updatedAt_idx"');
+    expect(sql).toContain('ALTER TABLE "JobApplication" ADD COLUMN IF NOT EXISTS "postedAt" TIMESTAMP(3)');
     expect(sql).not.toMatch(/\b(?:DELETE|TRUNCATE|UPDATE|INSERT|DROP)\b/);
     expect(end).toHaveBeenCalledOnce();
   });

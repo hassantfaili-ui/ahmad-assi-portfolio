@@ -57,6 +57,8 @@ const worker = {
           CONSTRAINT "JobApplication_pkey" PRIMARY KEY ("id"))`);
         await client.query(`CREATE INDEX IF NOT EXISTS "JobApplication_status_updatedAt_idx"
           ON "JobApplication"("status", "updatedAt")`);
+        /* The posting date of jobs the feed finds. */
+        await client.query('ALTER TABLE "JobApplication" ADD COLUMN IF NOT EXISTS "postedAt" TIMESTAMP(3)');
 
         /* Only the additive schema change this release needs. No arbitrary
            SQL endpoint and no content writes. A busy table causes a refusal. */

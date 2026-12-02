@@ -20,6 +20,8 @@ import {
   EMPTY_JOB,
   STATUSES,
   followUpDue,
+  isTracked,
+  statusLabel,
   validateJob,
   withStatus,
   type JobErrors,
@@ -486,6 +488,7 @@ export function JobWorkspace({ id, initial, applicant, aiAvailable, today }: Pro
               onChange={(e) => setJob((current) => withStatus(current, e.target.value as JobStatus, today))}
               className="h-9 rounded-md border border-neutral-300 bg-white px-2 text-sm"
             >
+              {!isTracked(job.status) && <option value={job.status}>{statusLabel(job.status)}</option>}
               {STATUSES.map((status) => (
                 <option key={status.value} value={status.value}>
                   {status.label}
@@ -510,7 +513,7 @@ export function JobWorkspace({ id, initial, applicant, aiAvailable, today }: Pro
           <Button onClick={() => save()} disabled={saving || (!dirty && Boolean(id))}>
             {saving ? 'Saving…' : id ? 'Save' : 'Add to my applications'}
           </Button>
-          {id && job.status === 'saved' && (
+          {id && (job.status === 'saved' || job.status === 'found') && (
             <Button variant="outline" onClick={() => markStatus('applied')} disabled={saving}>
               I have applied
             </Button>

@@ -7,6 +7,7 @@ import type { SaveResult } from '@/lib/action-result';
 import { db } from '@/lib/db';
 
 import { draftWithClaude, isAiConfigured, type AiDraft } from './ai';
+import { fetchAdzuna, fetchJobBank, listingKey, sameJobKey, type FeedResult } from './feeds';
 import { dayToDate, isStatus, todayInOttawa, validateJob, type JobInput, type JobStatus } from './form';
 import { getApplicant } from './queries';
 
@@ -73,7 +74,13 @@ export async function setJobStatus(id: string, status: JobStatus): Promise<SaveR
   const row = await db.jobApplication.findUnique({ where: { id }, select: { appliedAt: true, followUpOn: true } });
   if (!row) return { ok: false, message: 'This job was deleted, perhaps in another tab.' };
 
-  const data: { status: string; appliedAt?: Date; followUpOn?: Date } = { status };
+  const data: { status: string; appliedAt?: Date | null; followUpOn?: Date | null } = { status };
+  /* Back to the inbox is the Undo after pressing Apply by mistake, so the
+     dates that press stamped go with it. */
+  if (status === 'found') {
+    data.appliedAt = null;
+    data.followUpOn = null;
+  }
   if (status === 'applied') {
     const applied = row.appliedAt ?? (dayToDate(todayInOttawa()) as Date);
     data.appliedAt = applied;
@@ -109,4 +116,76 @@ export async function draftJobWithAi(input: JobInput): Promise<SaveResult<AiDraf
   const applicant = await getApplicant();
   const result = await draftWithClaude(applicant, input, todayInOttawa());
   return result.ok ? { ok: true, data: result.draft } : { ok: false, message: result.message };
+}
+
+export interface RefreshSummary {
+  added: number;
+  sources: { source: string; enabled: boolean; found: number; error?: string }[];
+}
+
+/**
+ * Check the job sources and keep what is new.
+ *
+ * New means not already in the table in any state, judged by the posting's
+ * address and by its title and firm together, so a job Ahmad logged by hand,
+ * applied to, or waved away never comes back as new. Old listings are cleared
+ * out as described below.
+ */
+export async function refreshListings(): Promise<SaveResult<RefreshSummary>> {
+  if (!(await getIdentity())) return DENIED;
+
+  const results: FeedResult[] = await Promise.all([fetchJobBank(), fetchAdzuna()]);
+
+  const existing = await db.jobApplication.findMany({ select: { url: true, title: true, company: true } });
+  const seen = new Set<string>();
+  for (const row of existing) {
+    if (row.url) seen.add(listingKey(row.url));
+    seen.add(sameJobKey(row.title, row.company));
+  }
+
+  const fresh = [];
+  for (const listing of results.flatMap((result) => result.listings)) {
+    const keys = [listingKey(listing.url), sameJobKey(listing.title, listing.company)];
+    if (!listing.url || keys.some((key) => seen.has(key))) continue;
+    keys.forEach((key) => seen.add(key));
+    fresh.push({
+      title: listing.title.slice(0, 200),
+      company: listing.company.slice(0, 200),
+      location: listing.location.slice(0, 200),
+      url: listing.url.slice(0, 2000),
+      source: listing.source,
+      posting: listing.summary.slice(0, 50_000),
+      postedAt: listing.postedAt,
+      status: 'found',
+    });
+  }
+  if (fresh.length) await db.jobApplication.createMany({ data: fresh });
+
+  /* Found and untouched for six weeks: the job is long gone. Waved away: kept
+     four months, longer than any board keeps a posting up, so it cannot be
+     found again as new. */
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  await db.jobApplication.deleteMany({
+    where: {
+      notes: '',
+      OR: [
+        { status: 'found', updatedAt: { lt: daysAgo(42) } },
+        { status: 'dismissed', updatedAt: { lt: daysAgo(120) } },
+      ],
+    },
+  });
+
+  revalidatePath('/admin/jobs');
+  return {
+    ok: true,
+    data: {
+      added: fresh.length,
+      sources: results.map((result) => ({
+        source: result.source,
+        enabled: result.enabled,
+        found: result.listings.length,
+        error: result.error,
+      })),
+    },
+  };
 }

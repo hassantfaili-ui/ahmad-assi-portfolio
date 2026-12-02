@@ -10,22 +10,51 @@ shown on the public website.
    and RAIC boards, Archinect, Eluta, GC Jobs and the City of Ottawa, for
    whichever role he types. Links only: the big boards forbid and block
    automated reading, so nothing is scraped.
-2. **Add a job he applied to.** A short form on the list: what he applied for,
+2. **New jobs found.** Architecture jobs around Ottawa pulled in from Job
+   Bank's official feed (no setup) and, once a key is added, Adzuna, a
+   licensed job search API that gathers boards and firm websites across
+   Canada. The list checks itself when the screen opens, at most twice a day,
+   or on "Check for new jobs". **Apply** opens the posting and marks the job
+   applied in the same press, with Undo. **Save for later** puts it in his
+   applications as To apply; **Not for me** hides it for good.
+   LinkedIn, Indeed, RAIC, Eluta, Archinect and the OAA forbid or block
+   automated reading, so they stay as search links and are never scraped.
+3. **Add a job he applied to.** A short form on the list: what he applied for,
    where, how (LinkedIn, the firm's website, email...), when, and an optional
    link. Saved straight away as Applied with a follow up a week out. For a job
    he has not applied to yet, the full screen below takes the pasted posting.
-3. **Match.** The posting is read against his live resume and published
+4. **Match.** The posting is read against his live resume and published
    projects as he types: what it asks for that he has, what it asks for that
    his resume does not show, and which projects fit it best.
-4. **Draft.** A plain cover letter and application email written from his
+5. **Draft.** A plain cover letter and application email written from his
    resume (always available), or a tailored one from Claude (optional, below).
    He edits either before using it.
-5. **Send.** Print the letter to PDF, download the resume and portfolio PDFs,
+6. **Send.** Print the letter to PDF, download the resume and portfolio PDFs,
    and open the email in his own mail program to attach them and send.
    Nothing is ever sent from the site itself.
-6. **Track.** Stages (to apply, applied, interviewing, offer, closed), deadlines,
+7. **Track.** Stages (to apply, applied, interviewing, offer, closed), deadlines,
    the applied date, a follow up date a week later, and notes. The list flags
    follow ups that are due.
+
+## Turning on Adzuna (more jobs in the feed)
+
+Job Bank works with no setup but carries few architecture jobs. Adzuna adds
+postings from boards and firm websites across Canada:
+
+1. Sign up for a free developer account at https://developer.adzuna.com and
+   create an application. It gives an app ID and an app key.
+2. Add both as Worker secrets:
+
+```bash
+npx wrangler secret put ADZUNA_APP_ID
+```
+
+```bash
+npx wrangler secret put ADZUNA_APP_KEY
+```
+
+Locally, add `ADZUNA_APP_ID=...` and `ADZUNA_APP_KEY=...` to `.env`. One check
+is one request, well inside the free allowance.
 
 ## Turning on "Tailor with Claude"
 
@@ -59,11 +88,12 @@ to turn it off again.
 3. Delete the `JobApplication` model from `prisma/schema.prisma`, then run
    `npx prisma generate`.
 4. Delete the `CREATE TABLE IF NOT EXISTS "JobApplication"` and
-   `CREATE INDEX` statements in `scripts/deploy-hyperdrive-worker.mjs`, their
-   two assertions in `src/lib/hyperdrive-deploy.test.ts`, and the
+   `CREATE INDEX` and `ALTER TABLE ... "postedAt"` statements in
+   `scripts/deploy-hyperdrive-worker.mjs`, their three assertions in `src/lib/hyperdrive-deploy.test.ts`, and the
    `PRIVATE_TABLES` filter in `scripts/deploy-through-hyperdrive.mjs`.
-5. `npm uninstall @anthropic-ai/sdk`, and `npx wrangler secret delete ANTHROPIC_API_KEY`
-   if it was set.
+5. `npm uninstall @anthropic-ai/sdk`, and delete any secrets that were set:
+   `ANTHROPIC_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
+   (`npx wrangler secret delete <name>`).
 6. Optionally drop the data: `DROP TABLE "JobApplication";` in the Neon console.
    Leaving the table does no harm; nothing reads it.
 
