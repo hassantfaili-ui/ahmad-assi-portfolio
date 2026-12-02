@@ -2,10 +2,9 @@
 
 import Link from 'next/link';
 import { useMemo, useState, useTransition } from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { runAction } from '@/lib/action-result';
@@ -14,11 +13,13 @@ import { cn } from '@/lib/utils';
 import { setJobStatus } from '../actions';
 import { STATUSES, followUpDue, statusLabel, type JobStatus } from '../form';
 import { ROLE_SUGGESTIONS, SEARCH_LINKS } from '../search-links';
+import { QuickLog } from './QuickLog';
 
 export interface JobRow {
   id: string;
   title: string;
   company: string;
+  source: string;
   status: JobStatus;
   deadline: string;
   appliedAt: string;
@@ -140,22 +141,16 @@ export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
       </section>
 
       <section aria-labelledby="applications" className="grid gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="applications" className="text-lg font-semibold">
-              Your applications
-            </h2>
-            <p className="mt-1 text-sm text-neutral-600">
-              Only you see this. Nothing here appears on the website.
-            </p>
-          </div>
-          <Button asChild>
-            <Link href="/admin/jobs/new">
-              <Plus className="h-4 w-4" aria-hidden />
-              Add a job
-            </Link>
-          </Button>
+        <div>
+          <h2 id="applications" className="text-lg font-semibold">
+            Your applications
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Only you see this. Nothing here appears on the website.
+          </p>
         </div>
+
+        <QuickLog today={today} />
 
         {due.length > 0 && (
           <p role="status" className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -192,7 +187,7 @@ export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
 
         {rows.length === 0 ? (
           <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-600">
-            No jobs yet. Open a board above, find a posting worth applying to, and press Add a job.
+            No applications yet. When you apply somewhere, write it down above so you can keep track.
           </div>
         ) : shown.length === 0 ? (
           <p className="text-sm text-neutral-600">Nothing at this stage.</p>
@@ -214,7 +209,10 @@ export function JobsBoard({ jobs, today }: { jobs: JobRow[]; today: string }) {
                       <Link href={`/admin/jobs/${job.id}`} className="font-medium hover:underline">
                         {job.title}
                       </Link>
-                      <div className="text-neutral-600">{job.company}</div>
+                      <div className="text-neutral-600">
+                        {job.company}
+                        {job.source && <span className="text-neutral-500">, through {job.source}</span>}
+                      </div>
                       {followUpDue(job, today) && (
                         <Badge variant="warning" className="mt-1">
                           Follow up due

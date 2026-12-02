@@ -32,10 +32,11 @@ export default async function JobsPage() {
       </header>
       <JobsBoard
         today={todayInOttawa()}
-        jobs={jobs.map(({ id, title, company, status, deadline, appliedAt, followUpOn, updatedAt }) => ({
+        jobs={jobs.map(({ id, title, company, source, status, deadline, appliedAt, followUpOn, updatedAt }) => ({
           id,
           title,
           company,
+          source,
           status,
           deadline,
           appliedAt,

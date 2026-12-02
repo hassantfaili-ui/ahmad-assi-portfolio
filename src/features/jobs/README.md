@@ -10,7 +10,10 @@ shown on the public website.
    and RAIC boards, Archinect, Eluta, GC Jobs and the City of Ottawa, for
    whichever role he types. Links only: the big boards forbid and block
    automated reading, so nothing is scraped.
-2. **Add a job.** He pastes the posting and its details.
+2. **Add a job he applied to.** A short form on the list: what he applied for,
+   where, how (LinkedIn, the firm's website, email...), when, and an optional
+   link. Saved straight away as Applied with a follow up a week out. For a job
+   he has not applied to yet, the full screen below takes the pasted posting.
 3. **Match.** The posting is read against his live resume and published
    projects as he types: what it asks for that he has, what it asks for that
    his resume does not show, and which projects fit it best.

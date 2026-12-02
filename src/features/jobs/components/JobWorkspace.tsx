@@ -29,6 +29,7 @@ import {
 import { draftCoverLetter, draftEmail, mailtoHref, type LetterInput } from '../letter';
 import { analysePosting } from '../match';
 import type { Applicant } from '../queries';
+import { APPLIED_THROUGH } from './QuickLog';
 
 interface Props {
   id: string | null;
@@ -268,14 +269,25 @@ export function JobWorkspace({ id, initial, applicant, aiAvailable, today }: Pro
           <Field label="Contact email" htmlFor="contactEmail" error={errors.contactEmail} hint="Where applications go, if by email.">
             <Input type="email" value={job.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />
           </Field>
-          <Field label="Found on" htmlFor="source">
-            <Input value={job.source} onChange={(e) => set('source', e.target.value)} placeholder="LinkedIn, OAA, a referral" />
+          <Field label="Found on, or applied through" htmlFor="source">
+            <Input
+              value={job.source}
+              onChange={(e) => set('source', e.target.value)}
+              placeholder="LinkedIn, OAA, the firm's website"
+              list="applied-through-full"
+            />
           </Field>
           <Field label="Apply by" htmlFor="deadline" error={errors.deadline}>
             <Input type="date" value={job.deadline} onChange={(e) => set('deadline', e.target.value)} />
           </Field>
         </div>
       </Section>
+
+      <datalist id="applied-through-full">
+        {APPLIED_THROUGH.map((option) => (
+          <option key={option} value={option} />
+        ))}
+      </datalist>
 
       <Section
         title="The posting"
