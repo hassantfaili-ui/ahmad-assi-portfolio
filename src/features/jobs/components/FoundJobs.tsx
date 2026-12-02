@@ -180,13 +180,6 @@ export function FoundJobs({
         </div>
       </div>
 
-      {!adzunaEnabled && (
-        <p className="rounded-md bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
-          Only Job Bank is connected, and it carries few architecture jobs. A free Adzuna key adds postings from boards
-          and firm websites across Canada. Instructions are in the Job hunt README.
-        </p>
-      )}
-
       {problems.map((problem) => (
         <p key={problem} role="alert" className="text-sm text-amber-800">
           {problem}
@@ -210,7 +203,9 @@ export function FoundJobs({
 
       {shown.length === 0 ? (
         <p className="text-sm text-neutral-600">
-          {checking ? 'Looking…' : 'Nothing new right now. The search links above reach the boards that cannot be pulled in.'}
+          {checking
+            ? 'Looking…'
+            : 'Nothing new on Job Bank right now. It carries few architecture jobs, so the search links above, LinkedIn and the OAA board especially, are where most will turn up.'}
         </p>
       ) : (
         <ul className="grid gap-3">
