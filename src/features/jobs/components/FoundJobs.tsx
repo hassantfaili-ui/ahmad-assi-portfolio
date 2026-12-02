@@ -205,7 +205,9 @@ export function FoundJobs({
         <p className="text-sm text-neutral-600">
           {checking
             ? 'Looking…'
-            : 'Nothing new on Job Bank right now. It carries few architecture jobs, so the search links above, LinkedIn and the OAA board especially, are where most will turn up.'}
+            : adzunaEnabled
+              ? 'Nothing new on Job Bank or Adzuna right now. The search links above, LinkedIn and the OAA board especially, carry jobs these two miss.'
+              : 'Nothing new on Job Bank right now. It carries few architecture jobs, so the search links above, LinkedIn and the OAA board especially, are where most will turn up.'}
         </p>
       ) : (
         <ul className="grid gap-3">

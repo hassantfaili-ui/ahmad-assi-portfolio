@@ -53,10 +53,14 @@ export function isOttawaArea(location: string): boolean {
 export function isArchitectureJob(title: string): boolean {
   const t = title.toLowerCase();
   if (
-    /\b(software|solutions?|cloud|data|enterprise|security|network|systems?|it|integration|applications?|platform|salesforce|devops|infrastructure|technical|technology|digital|ai|ml|machine learning|java|\.net|aws|azure|gcp|api|database|information|business|product|cyber|sap|oracle|microsoft|servicenow|crm|erp|web|frontend|backend|full[- ]stack|identity|telecom|wireless|rf|soc|hardware|firmware|embedded|test|qa)\b/.test(
+    /\b(software|solutions?|cloud|data|enterprise|security|network\w*|systems?|privileged|access management|it|integration|applications?|platform|salesforce|devops|infrastructure|technical|technology|digital|ai|ml|machine learning|java|\.net|aws|azure|gcp|api|database|information|business|product|cyber|sap|oracle|microsoft|servicenow|crm|erp|web|frontend|backend|full[- ]stack|identity|telecom|wireless|rf|soc|hardware|firmware|embedded|test|qa|naval|marine|analog|mixed[- ]signal|chiplet|optical|silicon|asic|fpga)\b/.test(
       t,
     )
   ) {
+    return false;
+  }
+  /* The same, as Gatineau and federal postings write it in French. */
+  if (/(technologi(?:que|es?)\b|s[ée]curit[ée]|affaires|processus|bureautique|infonuag|entreprise|int[ée]gration|g[ée]omatique|donn[ée]es|\bti\b)/.test(t)) {
     return false;
   }
   return /\b(architect|architects|architectural|architecture|intern architect|archit)\w*/.test(t) ||
@@ -173,29 +177,54 @@ export function isAdzunaConfigured(): boolean {
   return Boolean(process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY);
 }
 
+/**
+ * Searched by title only: a search of the whole posting returns every Ottawa
+ * tech job that mentions "architecture" somewhere. Two searches, since one
+ * title search cannot ask for either word. Two calls a check, at most twice a
+ * day by itself, sits far inside the free trial's 1,500 calls a month.
+ */
+const ADZUNA_TITLES = ['architect', 'architectural'];
+
 export async function fetchAdzuna(): Promise<FeedResult> {
   if (!isAdzunaConfigured()) return { source: 'Adzuna', enabled: false, listings: [] };
-  const params = new URLSearchParams({
-    app_id: process.env.ADZUNA_APP_ID!,
-    app_key: process.env.ADZUNA_APP_KEY!,
-    results_per_page: '50',
-    what_or: 'architect architectural architecture',
-    where: 'Ottawa, Ontario',
-    distance: '50',
-    max_days_old: '30',
-    sort_by: 'date',
-    'content-type': 'application/json',
-  });
-  try {
-    const response = await fetch(`https://api.adzuna.com/v1/api/jobs/ca/search/1?${params}`, {
-      headers: HEADERS,
-      signal: AbortSignal.timeout(15_000),
+  const search = (title: string) =>
+    new URLSearchParams({
+      app_id: process.env.ADZUNA_APP_ID!,
+      app_key: process.env.ADZUNA_APP_KEY!,
+      results_per_page: '50',
+      title_only: title,
+      where: 'Ottawa, Ontario',
+      distance: '50',
+      max_days_old: '40',
+      sort_by: 'date',
+      'content-type': 'application/json',
     });
-    if (response.status === 401 || response.status === 403) {
+  try {
+    const responses = await Promise.all(
+      ADZUNA_TITLES.map((title) =>
+        fetch(`https://api.adzuna.com/v1/api/jobs/ca/search/1?${search(title)}`, {
+          headers: HEADERS,
+          signal: AbortSignal.timeout(15_000),
+        }),
+      ),
+    );
+    const refused = responses.find((response) => response.status === 401 || response.status === 403);
+    if (refused) {
       return { source: 'Adzuna', enabled: true, listings: [], error: 'Adzuna refused the key. Check ADZUNA_APP_ID and ADZUNA_APP_KEY.' };
     }
-    if (!response.ok) return { source: 'Adzuna', enabled: true, listings: [], error: `Adzuna answered ${response.status}.` };
-    const listings = parseAdzuna(await response.json()).filter((listing) => isArchitectureJob(listing.title));
+    const failed = responses.find((response) => !response.ok);
+    if (failed) return { source: 'Adzuna', enabled: true, listings: [], error: `Adzuna answered ${failed.status}.` };
+
+    const seen = new Set<string>();
+    const listings: Listing[] = [];
+    for (const response of responses) {
+      for (const listing of parseAdzuna(await response.json())) {
+        const key = listingKey(listing.url);
+        if (seen.has(key) || !isOttawaArea(listing.location) || !isArchitectureJob(listing.title)) continue;
+        seen.add(key);
+        listings.push(listing);
+      }
+    }
     return { source: 'Adzuna', enabled: true, listings };
   } catch {
     return { source: 'Adzuna', enabled: true, listings: [], error: 'Adzuna did not answer in time.' };

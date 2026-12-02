@@ -54,7 +54,12 @@ npx wrangler secret put ADZUNA_APP_KEY
 ```
 
 Locally, add `ADZUNA_APP_ID=...` and `ADZUNA_APP_KEY=...` to `.env`. One check
-is one request, well inside the free allowance.
+is two requests (job titles containing "architect", then "architectural"),
+so about 120 a month against the trial's 1,500.
+
+Switched on 2026-12-02 on the account's "Trial Access" plan. If Adzuna ever
+answers 401 or 403, the key was revoked or the trial lapsed: the screen says
+so and Job Bank keeps working.
 
 ## Turning on "Tailor with Claude"
 

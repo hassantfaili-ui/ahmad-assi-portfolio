@@ -81,6 +81,11 @@ describe('telling architecture jobs from the rest', () => {
     'BIM Coordinator',
     'Architectural Draftsperson',
     'Landscape Architect',
+    'Senior Project Architect',
+    'Junior/Intermediate Architect',
+    'Intern, Interior Architecture & Design (Spring)',
+    'Intermediate/Senior Architectural Technologist',
+    'Architectural Project Manager',
   ])('keeps %s', (title) => expect(isArchitectureJob(title)).toBe(true));
 
   it.each([
@@ -92,6 +97,14 @@ describe('telling architecture jobs from the rest', () => {
     'Security Architect',
     'IT Architect',
     'Salesforce Technical Architect',
+    'Intermediate Naval Architect',
+    'OCP Networking Architect',
+    'Privileged Access Management (PAM) Architect - Senior Manager',
+    'Senior Principal Analog/Mixed-Signal Architect',
+    'Conseiller en architecture technologique senior',
+    'Conseiller en architecture de la securite de l information senior',
+    "Conseiller(ère) senior en architecture d affaires et optimisation de processus",
+    'Architecte TI Senior(Infrastructures et infonuagique)',
     'Nanny',
   ])('drops %s', (title) => expect(isArchitectureJob(title)).toBe(false));
 });
