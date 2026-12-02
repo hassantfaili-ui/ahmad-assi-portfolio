@@ -37,7 +37,7 @@ describe('the temporary production preview', () => {
     expect(Client).not.toHaveBeenCalled();
   });
 
-  it('only adds the drawing crop and archive columns, with a short lock timeout', async () => {
+  it('only adds the drawing crop and archive columns and the job hunt table, with a short lock timeout', async () => {
     expect((await worker.fetch(request('/prepare'), env)).status).toBe(200);
     const sql = query.mock.calls.map((args) => String(args[0])).join('\n');
     expect(sql).toContain("SET LOCAL lock_timeout = '3s'");
@@ -46,6 +46,9 @@ describe('the temporary production preview', () => {
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "focusY" DOUBLE PRECISION NOT NULL DEFAULT 0.5');
     expect(sql).toContain('ALTER TABLE "Project"');
     expect(sql).toContain('ADD COLUMN IF NOT EXISTS "shelved" BOOLEAN NOT NULL DEFAULT false');
+    /* The admin Job hunt table, created only if missing so a rerun is a no-op. */
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS "JobApplication"');
+    expect(sql).toContain('CREATE INDEX IF NOT EXISTS "JobApplication_status_updatedAt_idx"');
     expect(sql).not.toMatch(/\b(?:DELETE|TRUNCATE|UPDATE|INSERT|DROP)\b/);
     expect(end).toHaveBeenCalledOnce();
   });

@@ -1,0 +1,67 @@
+# Job hunt (admin module)
+
+A private screen at `/admin/jobs` that helps Ahmad apply for architecture jobs
+in Ottawa using the resume and portfolio already on the site. Nothing here is
+shown on the public website.
+
+## What it does
+
+1. **Find jobs.** Ready made searches on LinkedIn, Indeed, Job Bank, the OAA
+   and RAIC boards, Archinect, Eluta, GC Jobs and the City of Ottawa, for
+   whichever role he types. Links only: the big boards forbid and block
+   automated reading, so nothing is scraped.
+2. **Add a job.** He pastes the posting and its details.
+3. **Match.** The posting is read against his live resume and published
+   projects as he types: what it asks for that he has, what it asks for that
+   his resume does not show, and which projects fit it best.
+4. **Draft.** A plain cover letter and application email written from his
+   resume (always available), or a tailored one from Claude (optional, below).
+   He edits either before using it.
+5. **Send.** Print the letter to PDF, download the resume and portfolio PDFs,
+   and open the email in his own mail program to attach them and send.
+   Nothing is ever sent from the site itself.
+6. **Track.** Stages (to apply, applied, interviewing, offer, closed), deadlines,
+   the applied date, a follow up date a week later, and notes. The list flags
+   follow ups that are due.
+
+## Turning on "Tailor with Claude"
+
+Off until an Anthropic API key is added as a Worker secret:
+
+```bash
+npx wrangler secret put ANTHROPIC_API_KEY
+```
+
+Locally, add `ANTHROPIC_API_KEY=...` to `.env`. Each draft costs a few cents
+(model `claude-opus-5-5`). Only the pasted posting and his published resume
+and projects are sent, and only when he presses the button. Delete the secret
+to turn it off again.
+
+## Files
+
+| Path | What |
+|---|---|
+| `src/features/jobs/` | Everything: matching, drafting, queries, actions, screens, tests |
+| `src/app/(admin)/admin/jobs/` | Three thin route files that render the screens |
+| `prisma/schema.prisma` | The `JobApplication` model, standalone (no relations) |
+| `src/components/admin/AdminNav.tsx` | One line: the "Job hunt" link |
+| `scripts/deploy-hyperdrive-worker.mjs` | Creates the table in production on deploy |
+| `scripts/deploy-through-hyperdrive.mjs` | Keeps the table out of the build snapshot |
+| `package.json` | `@anthropic-ai/sdk`, used only by `ai.ts` |
+
+## Removing it
+
+1. Delete `src/features/jobs/` and `src/app/(admin)/admin/jobs/`.
+2. Delete the `Job hunt` line in `src/components/admin/AdminNav.tsx`.
+3. Delete the `JobApplication` model from `prisma/schema.prisma`, then run
+   `npx prisma generate`.
+4. Delete the `CREATE TABLE IF NOT EXISTS "JobApplication"` and
+   `CREATE INDEX` statements in `scripts/deploy-hyperdrive-worker.mjs`, their
+   two assertions in `src/lib/hyperdrive-deploy.test.ts`, and the
+   `PRIVATE_TABLES` filter in `scripts/deploy-through-hyperdrive.mjs`.
+5. `npm uninstall @anthropic-ai/sdk`, and `npx wrangler secret delete ANTHROPIC_API_KEY`
+   if it was set.
+6. Optionally drop the data: `DROP TABLE "JobApplication";` in the Neon console.
+   Leaving the table does no harm; nothing reads it.
+
+Run `npm run typecheck && npm run lint && npm test` and deploy as usual.

@@ -30,6 +30,34 @@ const worker = {
         return Response.json(result.rows[0], { headers });
       }
       if (path === '/prepare') {
+        /* The admin Job hunt screen's own table (src/features/jobs). Created
+           before anything else because the build reads every model, and a
+           no-op once it exists. Delete this statement with the module. */
+        await client.query(`CREATE TABLE IF NOT EXISTS "JobApplication" (
+          "id" TEXT NOT NULL,
+          "title" TEXT NOT NULL,
+          "company" TEXT NOT NULL,
+          "location" TEXT NOT NULL DEFAULT 'Ottawa, ON',
+          "url" TEXT NOT NULL DEFAULT '',
+          "source" TEXT NOT NULL DEFAULT '',
+          "contactName" TEXT NOT NULL DEFAULT '',
+          "contactEmail" TEXT NOT NULL DEFAULT '',
+          "posting" TEXT NOT NULL DEFAULT '',
+          "status" TEXT NOT NULL DEFAULT 'saved',
+          "coverLetter" TEXT NOT NULL DEFAULT '',
+          "emailSubject" TEXT NOT NULL DEFAULT '',
+          "emailBody" TEXT NOT NULL DEFAULT '',
+          "highlights" TEXT[] DEFAULT ARRAY[]::TEXT[],
+          "notes" TEXT NOT NULL DEFAULT '',
+          "deadline" TIMESTAMP(3),
+          "appliedAt" TIMESTAMP(3),
+          "followUpOn" TIMESTAMP(3),
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL,
+          CONSTRAINT "JobApplication_pkey" PRIMARY KEY ("id"))`);
+        await client.query(`CREATE INDEX IF NOT EXISTS "JobApplication_status_updatedAt_idx"
+          ON "JobApplication"("status", "updatedAt")`);
+
         /* Only the additive schema change this release needs. No arbitrary
            SQL endpoint and no content writes. A busy table causes a refusal. */
         const columns = await client.query(`SELECT table_name, column_name FROM information_schema.columns

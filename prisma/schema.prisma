@@ -424,3 +424,51 @@ model Translation {
   @@unique([locale, model, recordId, field])
   @@index([locale, model, recordId])
 }
+
+// -------------------------------------------------------------- job hunt ---
+
+/// One job Ahmad is looking at or has applied for, on the admin Job hunt screen.
+///
+/// A removable module: nothing else in the schema points at this table and it
+/// points at nothing, so deleting the feature is deleting this model, the
+/// folder src/features/jobs, and the two lines listed in its README. It is
+/// private working data, never shown on the site, and the production deploy
+/// leaves it out of the build snapshot for that reason.
+model JobApplication {
+  id String @id @default(cuid())
+
+  title    String
+  company  String
+  location String @default("Ottawa, ON")
+  url      String @default("")
+  /// Where the posting was found: "Indeed", "OAA", a friend. Free text.
+  source   String @default("")
+
+  contactName  String @default("")
+  contactEmail String @default("")
+
+  /// The posting itself, pasted in. What the matching reads.
+  posting String @default("")
+
+  /// saved, applied, interviewing, offer, closed. A string rather than an enum
+  /// so removing the module never leaves a stray type behind.
+  status String @default("saved")
+
+  coverLetter  String @default("")
+  emailSubject String @default("")
+  emailBody    String @default("")
+
+  /// Project slugs chosen to put forward for this job, in order.
+  highlights String[] @default([])
+
+  notes String @default("")
+
+  deadline   DateTime?
+  appliedAt  DateTime?
+  followUpOn DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, updatedAt])
+}

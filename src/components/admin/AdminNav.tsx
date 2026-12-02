@@ -22,6 +22,8 @@ const LINKS = [
   { href: '/admin/resume', label: 'Resume' },
   { href: '/admin/contact', label: 'Contact' },
   { href: '/admin/media', label: 'Media' },
+  /* The removable Job hunt module, src/features/jobs. Delete this line with it. */
+  { href: '/admin/jobs', label: 'Job hunt' },
 ];
 
 /**
