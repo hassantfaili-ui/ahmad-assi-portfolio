@@ -476,3 +476,75 @@ model JobApplication {
 
   @@index([status, updatedAt])
 }
+
+/// The floor plan workspace (src/features/plans). Standalone, like
+/// JobApplication: no relations to the portfolio, so removing the module never
+/// touches a content table. `building` is a short key such as "abis"; the traced
+/// geometry for each building lives in src/features/plans/buildings.
+
+/// One room or area on a traced plan, and what people have recorded about it.
+model PlanSpace {
+  id       String @id @default(cuid())
+  building String
+  /// The number printed on the plan, such as "133". Fixed by the trace.
+  number   String
+  /// "first" or "second".
+  level    String @default("first")
+
+  /// Net area measured off the traced drawing, in square metres. Never edited.
+  tracedAreaM2 Float
+
+  name String @default("")
+  use  String @default("")
+
+  /// Taped on site, in metres. Length and width give the area of a simple
+  /// room; measuredAreaM2 is for rooms that are not rectangles and wins when set.
+  measuredLengthM Float?
+  measuredWidthM  Float?
+  measuredAreaM2  Float?
+  measuredBy      String    @default("")
+  measuredOn      DateTime?
+
+  notes     String @default("")
+  updatedBy String @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([building, number])
+}
+
+/// A distance taped on site between two points on the plan, kept beside the
+/// length the trace gives so the difference shows. Points are in plan metres,
+/// x to the right and y down from the plan's top left corner.
+model PlanDimension {
+  id       String @id @default(cuid())
+  building String
+
+  ax Float
+  ay Float
+  bx Float
+  by Float
+
+  tracedM   Float
+  measuredM Float?
+  note      String @default("")
+
+  createdBy String @default("")
+  updatedBy String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([building])
+}
+
+/// Who changed what on a plan, newest first. A plain sentence per change.
+model PlanChange {
+  id       String   @id @default(cuid())
+  building String
+  actor    String
+  summary  String
+  at       DateTime @default(now())
+
+  @@index([building, at])
+}

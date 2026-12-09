@@ -84,11 +84,12 @@ async function main() {
   const hyperdrive = config.hyperdrive?.find((item) => item.binding === 'HYPERDRIVE');
   if (!hyperdrive?.id) throw new Error('No production HYPERDRIVE binding configured.');
   const models = Prisma.dmmf.datamodel.models;
-  /* Private working data that no page renders: Ahmad's job applications. Left
+  /* Private working data that no public page renders: Ahmad's job applications
+     and the floor plan workspace's rooms, dimensions and change log. Left
      out of the snapshot so it never passes through the build machine, and so a
      long list of pasted postings cannot push the snapshot past its size cap.
      The build database still gets the empty table from db:push. */
-  const PRIVATE_TABLES = new Set(['JobApplication']);
+  const PRIVATE_TABLES = new Set(['JobApplication', 'PlanSpace', 'PlanDimension', 'PlanChange']);
   const tables = models.map((model) => model.dbName ?? model.name).filter((name) => !PRIVATE_TABLES.has(name));
   if (!tables.every((name) => /^[A-Za-z][A-Za-z0-9_]*$/.test(name))) throw new Error('Unsupported table name.');
 

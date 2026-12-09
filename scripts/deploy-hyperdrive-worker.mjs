@@ -60,6 +60,56 @@ const worker = {
         /* The posting date of jobs the feed finds. */
         await client.query('ALTER TABLE "JobApplication" ADD COLUMN IF NOT EXISTS "postedAt" TIMESTAMP(3)');
 
+        /* The floor plan workspace's own tables (src/features/plans), behind
+           its own Access application at /plans. Standalone like the job hunt
+           table, created only if missing. Delete these with the module. */
+        await client.query(`CREATE TABLE IF NOT EXISTS "PlanSpace" (
+          "id" TEXT NOT NULL,
+          "building" TEXT NOT NULL,
+          "number" TEXT NOT NULL,
+          "level" TEXT NOT NULL DEFAULT 'first',
+          "tracedAreaM2" DOUBLE PRECISION NOT NULL,
+          "name" TEXT NOT NULL DEFAULT '',
+          "use" TEXT NOT NULL DEFAULT '',
+          "measuredLengthM" DOUBLE PRECISION,
+          "measuredWidthM" DOUBLE PRECISION,
+          "measuredAreaM2" DOUBLE PRECISION,
+          "measuredBy" TEXT NOT NULL DEFAULT '',
+          "measuredOn" TIMESTAMP(3),
+          "notes" TEXT NOT NULL DEFAULT '',
+          "updatedBy" TEXT NOT NULL DEFAULT '',
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL,
+          CONSTRAINT "PlanSpace_pkey" PRIMARY KEY ("id"))`);
+        await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS "PlanSpace_building_number_key"
+          ON "PlanSpace"("building", "number")`);
+        await client.query(`CREATE TABLE IF NOT EXISTS "PlanDimension" (
+          "id" TEXT NOT NULL,
+          "building" TEXT NOT NULL,
+          "ax" DOUBLE PRECISION NOT NULL,
+          "ay" DOUBLE PRECISION NOT NULL,
+          "bx" DOUBLE PRECISION NOT NULL,
+          "by" DOUBLE PRECISION NOT NULL,
+          "tracedM" DOUBLE PRECISION NOT NULL,
+          "measuredM" DOUBLE PRECISION,
+          "note" TEXT NOT NULL DEFAULT '',
+          "createdBy" TEXT NOT NULL DEFAULT '',
+          "updatedBy" TEXT NOT NULL DEFAULT '',
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL,
+          CONSTRAINT "PlanDimension_pkey" PRIMARY KEY ("id"))`);
+        await client.query(`CREATE INDEX IF NOT EXISTS "PlanDimension_building_idx"
+          ON "PlanDimension"("building")`);
+        await client.query(`CREATE TABLE IF NOT EXISTS "PlanChange" (
+          "id" TEXT NOT NULL,
+          "building" TEXT NOT NULL,
+          "actor" TEXT NOT NULL,
+          "summary" TEXT NOT NULL,
+          "at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "PlanChange_pkey" PRIMARY KEY ("id"))`);
+        await client.query(`CREATE INDEX IF NOT EXISTS "PlanChange_building_at_idx"
+          ON "PlanChange"("building", "at")`);
+
         /* Only the additive schema change this release needs. No arbitrary
            SQL endpoint and no content writes. A busy table causes a refusal. */
         const columns = await client.query(`SELECT table_name, column_name FROM information_schema.columns
