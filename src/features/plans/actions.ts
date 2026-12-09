@@ -20,14 +20,16 @@ import {
 /**
  * Every write the floor plan workspace performs.
  *
- * Each checks the identity itself, against the plans Access application rather
- * than the admin one: a server action is reachable by its own endpoint whatever
- * page rendered it, so the page's guard is not enough. plans.test.ts fails if
- * an exported action here stops doing so.
+ * Each checks the identity itself: a server action is reachable by its own
+ * endpoint whatever page rendered it, so the page's guard is not enough.
+ * plans.test.ts fails if an exported action here stops doing so.
  *
  * Every change is written to PlanChange with the signed in email, so a
  * committee can see who changed a room and when.
  */
+
+/** Where the workspace lives, in the editing area behind Ahmad's sign in. */
+const PAGE = '/admin/markaz';
 
 const DENIED = { ok: false, message: 'You are not signed in.' } as const;
 const UNKNOWN = { ok: false, message: 'That plan does not exist.' } as const;
@@ -58,7 +60,7 @@ export async function saveSpace(
   input: SpaceInput,
   expectedUpdatedAt: string,
 ): Promise<SaveResult<{ updatedAt: string }>> {
-  const identity = await getIdentity('plans');
+  const identity = await getIdentity();
   if (!identity) return DENIED;
   if (!getBuilding(buildingKey)) return UNKNOWN;
 
@@ -104,7 +106,7 @@ export async function saveSpace(
   });
   const parts = [data.name && `named "${data.name}"`, data.use && `use ${data.use}`].filter(Boolean);
   await log(buildingKey, identity.email, `Updated room ${number}${parts.length ? `: ${parts.join(', ')}` : ''}.`);
-  revalidatePath(`/plans/${buildingKey}`);
+  revalidatePath(PAGE);
   return { ok: true, data: { updatedAt: row.updatedAt.toISOString() } };
 }
 
@@ -113,7 +115,7 @@ export async function addDimension(
   buildingKey: string,
   input: DimensionInput,
 ): Promise<SaveResult<{ id: string }>> {
-  const identity = await getIdentity('plans');
+  const identity = await getIdentity();
   if (!identity) return DENIED;
   if (!getBuilding(buildingKey)) return UNKNOWN;
 
@@ -142,7 +144,7 @@ export async function addDimension(
     `Added a dimension: ${tracedM.toFixed(2)} m on the plan` +
       (row.measuredM !== null ? `, ${row.measuredM.toFixed(2)} m measured.` : ', not measured yet.'),
   );
-  revalidatePath(`/plans/${buildingKey}`);
+  revalidatePath(PAGE);
   return { ok: true, data: { id: row.id } };
 }
 
@@ -153,7 +155,7 @@ export async function saveDimension(
   measured: string,
   note: string,
 ): Promise<SaveResult> {
-  const identity = await getIdentity('plans');
+  const identity = await getIdentity();
   if (!identity) return DENIED;
   if (!getBuilding(buildingKey)) return UNKNOWN;
 
@@ -171,12 +173,12 @@ export async function saveDimension(
     `Changed a dimension (${current.tracedM.toFixed(2)} m on the plan) to ` +
       (measuredM !== null ? `${measuredM.toFixed(2)} m measured.` : 'not measured.'),
   );
-  revalidatePath(`/plans/${buildingKey}`);
+  revalidatePath(PAGE);
   return { ok: true };
 }
 
 export async function deleteDimension(buildingKey: string, id: string): Promise<SaveResult> {
-  const identity = await getIdentity('plans');
+  const identity = await getIdentity();
   if (!identity) return DENIED;
   if (!getBuilding(buildingKey)) return UNKNOWN;
 
@@ -184,6 +186,6 @@ export async function deleteDimension(buildingKey: string, id: string): Promise<
   if (!current) return { ok: true };
   await db.planDimension.delete({ where: { id } });
   await log(buildingKey, identity.email, `Deleted a dimension (${current.tracedM.toFixed(2)} m on the plan).`);
-  revalidatePath(`/plans/${buildingKey}`);
+  revalidatePath(PAGE);
   return { ok: true };
 }

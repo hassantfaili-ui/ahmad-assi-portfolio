@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { headers } from 'next/headers';
 
-import { getAccessEnv, isAccessBypassed, type AccessScope } from '@/lib/env';
+import { getAccessEnv, isAccessBypassed } from '@/lib/env';
 
 /**
  * Who is acting, according to Cloudflare Access.
@@ -67,11 +67,10 @@ function keySetFor(teamDomain: string): ReturnType<typeof createRemoteJWKSet> {
  */
 export async function verifyAccessJwt(
   token: string | null | undefined,
-  scope: AccessScope = 'admin',
 ): Promise<AccessIdentity | null> {
   if (!token) return null;
 
-  const { teamDomain, audience } = getAccessEnv(scope);
+  const { teamDomain, audience } = getAccessEnv();
 
   try {
     const { payload } = await jwtVerify(token, keySetFor(teamDomain), {
@@ -111,7 +110,7 @@ export async function verifyAccessJwt(
  * The identity on the current request, for server components and route
  * handlers. Null when there is no valid assertion.
  */
-export async function getIdentity(scope: AccessScope = 'admin'): Promise<AccessIdentity | null> {
+export async function getIdentity(): Promise<AccessIdentity | null> {
   /* The headers are read first, and the order is deliberate.
      isAccessBypassed throws when the bypass is set in production, which is the
      behaviour that matters: it means a deployment carrying the development
@@ -125,7 +124,7 @@ export async function getIdentity(scope: AccessScope = 'admin'): Promise<AccessI
 
   if (isAccessBypassed()) return { email: 'dev@localhost', sub: 'dev' };
 
-  return verifyAccessJwt(requestHeaders.get(ACCESS_JWT_HEADER), scope);
+  return verifyAccessJwt(requestHeaders.get(ACCESS_JWT_HEADER));
 }
 
 /** The identity, or null when there is no valid assertion. */

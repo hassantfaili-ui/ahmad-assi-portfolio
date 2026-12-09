@@ -60,6 +60,7 @@ describe('the editing navigation bar', () => {
       'Contact',
       'Media',
       'Job hunt',
+      'Markaz',
     ]);
   });
 
@@ -73,6 +74,7 @@ describe('the editing navigation bar', () => {
       '/admin/contact',
       '/admin/media',
       '/admin/jobs',
+      '/admin/markaz',
     ]);
   });
 

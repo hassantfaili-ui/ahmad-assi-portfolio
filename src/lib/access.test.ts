@@ -269,32 +269,3 @@ describe('the development bypass', () => {
     vi.resetModules();
   });
 });
-
-describe('the floor plan workspace has its own audience', () => {
-  const PLANS_AUDIENCE = 'f1e2d3c4b5a69788796a5b4c3d2e1f00112233445566778899aabbccddeeff00';
-
-  it('accepts a token from the plans application when checking the plans scope', async () => {
-    vi.stubEnv('CF_ACCESS_PLANS_AUD', PLANS_AUDIENCE);
-    try {
-      const identity = await verifyAccessJwt(await mint({ audience: [PLANS_AUDIENCE] }), 'plans');
-      expect(identity?.email).toBe('ahmad@ahmadassi.ca');
-    } finally {
-      vi.stubEnv('CF_ACCESS_PLANS_AUD', '');
-    }
-  });
-
-  it('refuses an admin token for the plans scope, and a plans token for the admin scope', async () => {
-    vi.stubEnv('CF_ACCESS_PLANS_AUD', PLANS_AUDIENCE);
-    try {
-      expect(await verifyAccessJwt(await mint(), 'plans')).toBeNull();
-      expect(await verifyAccessJwt(await mint({ audience: [PLANS_AUDIENCE] }))).toBeNull();
-    } finally {
-      vi.stubEnv('CF_ACCESS_PLANS_AUD', '');
-    }
-  });
-
-  it('throws when the plans audience is missing, rather than letting the admin one stand in', async () => {
-    vi.stubEnv('CF_ACCESS_PLANS_AUD', '');
-    await expect(verifyAccessJwt(await mint(), 'plans')).rejects.toThrow(/CF_ACCESS_PLANS_AUD/);
-  });
-});

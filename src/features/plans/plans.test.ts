@@ -178,7 +178,7 @@ describe('traced buildings', () => {
   });
 });
 
-describe('every write checks the plans sign in', () => {
+describe('every write checks the sign in', () => {
   const source = readFileSync(join(process.cwd(), 'src', 'features', 'plans', 'actions.ts'), 'utf8');
   const actions = [...source.matchAll(/export async function (\w+)\(/g)].map((match) => match[1]);
 
@@ -186,9 +186,9 @@ describe('every write checks the plans sign in', () => {
     expect(actions).toEqual(expect.arrayContaining(['saveSpace', 'addDimension', 'saveDimension', 'deleteDimension']));
   });
 
-  it.each(actions)('%s verifies against the plans application and refuses without it', (name) => {
+  it.each(actions)('%s verifies the sign in and refuses without it', (name) => {
     const start = source.indexOf(`export async function ${name}(`);
     const body = source.slice(start, source.indexOf('\n}', start));
-    expect(body).toMatch(/const identity = await getIdentity\('plans'\);\s*if \(!identity\) return DENIED;/);
+    expect(body).toMatch(/const identity = await getIdentity\(\);\s*if \(!identity\) return DENIED;/);
   });
 });

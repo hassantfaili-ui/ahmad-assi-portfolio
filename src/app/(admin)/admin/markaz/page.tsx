@@ -1,29 +1,28 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { SignedOut } from '@/components/admin/SignedOut';
+import { getIdentity } from '@/lib/access';
 import { getBuilding } from '@/features/plans/buildings';
 import { PlanLayers, wallCorners } from '@/features/plans/components/PlanLayers';
 import { PlanWorkspace } from '@/features/plans/components/PlanWorkspace';
-import { PlansSignedOut } from '@/features/plans/components/PlansSignedOut';
 import { todayInOttawa } from '@/features/plans/form';
 import { ensureSpaces, listDimensions, listSpaces, recentChanges } from '@/features/plans/queries';
-import { getIdentity } from '@/lib/access';
 
 /**
- * One building's plan. Everything it does lives in src/features/plans; this
- * file only reads and hands over. See that folder's README to remove it.
+ * The Markaz floor plan: the Ahlul-Bayt Islamic School building, traced from
+ * the 2000 Ottawa Hydro drawing. Everything it does lives in
+ * src/features/plans; this file only reads and hands over. See that folder's
+ * README to remove it.
  */
 
-export async function generateMetadata({ params }: { params: Promise<{ building: string }> }): Promise<Metadata> {
-  const building = getBuilding((await params).building);
-  return { title: building ? building.name : 'Not found' };
-}
+export const metadata: Metadata = { title: 'Markaz floor plan' };
 
-export default async function BuildingPlanPage({ params }: { params: Promise<{ building: string }> }) {
-  const identity = await getIdentity('plans');
-  if (!identity) return <PlansSignedOut />;
+export default async function MarkazPage() {
+  const identity = await getIdentity();
+  if (!identity) return <SignedOut />;
 
-  const building = getBuilding((await params).building);
+  const building = getBuilding('abis');
   if (!building) notFound();
 
   await ensureSpaces(building);

@@ -60,9 +60,9 @@ const worker = {
         /* The posting date of jobs the feed finds. */
         await client.query('ALTER TABLE "JobApplication" ADD COLUMN IF NOT EXISTS "postedAt" TIMESTAMP(3)');
 
-        /* The floor plan workspace's own tables (src/features/plans), behind
-           its own Access application at /plans. Standalone like the job hunt
-           table, created only if missing. Delete these with the module. */
+        /* The Markaz floor plan's own tables (src/features/plans), edited at
+           /admin/markaz. Standalone like the job hunt table, created only if
+           missing. Delete these with the module. */
         await client.query(`CREATE TABLE IF NOT EXISTS "PlanSpace" (
           "id" TEXT NOT NULL,
           "building" TEXT NOT NULL,

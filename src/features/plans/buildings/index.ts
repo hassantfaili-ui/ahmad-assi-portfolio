@@ -1,12 +1,13 @@
 import abis from './abis.json';
 
 /**
- * The buildings the workspace knows, keyed by the short name in the address
- * (/plans/abis). Each one is a traced plan: geometry that never changes here,
+ * The buildings the workspace knows, keyed by a short name that the database
+ * rows carry. Each one is a traced plan: geometry that never changes here,
  * plus the rooms people record things against in the database.
  *
- * Adding a building is adding a traced JSON file and an entry below. The rooms
- * are created in the database from the JSON the first time the plan is opened.
+ * Adding a building is adding a traced JSON file, an entry below and a page
+ * under src/app/(admin)/admin that renders it, as markaz/page.tsx does. The
+ * rooms are created in the database from the JSON the first time it opens.
  */
 
 export type Point = [number, number];

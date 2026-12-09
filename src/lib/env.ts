@@ -50,26 +50,10 @@ export interface AccessEnv {
   audience: string;
 }
 
-/**
- * Which Access application a request is checked against.
- *
- * `admin` is Ahmad's editing area. `plans` is the shared floor plan workspace
- * (src/features/plans), which has its own Access application and its own list
- * of people, so that a committee member who can edit a floor plan cannot open
- * the portfolio editor, and the reverse. Each application has its own audience
- * tag, and a token minted for one does not verify for the other.
- */
-export type AccessScope = 'admin' | 'plans';
-
-const AUDIENCE_VARIABLE: Record<AccessScope, string> = {
-  admin: 'CF_ACCESS_AUD',
-  plans: 'CF_ACCESS_PLANS_AUD',
-};
-
-export function getAccessEnv(scope: AccessScope = 'admin'): AccessEnv {
+export function getAccessEnv(): AccessEnv {
   return {
     teamDomain: read('CF_ACCESS_TEAM_DOMAIN').replace(/^https?:\/\//, '').replace(/\/+$/, ''),
-    audience: read(AUDIENCE_VARIABLE[scope]),
+    audience: read('CF_ACCESS_AUD'),
   };
 }
 

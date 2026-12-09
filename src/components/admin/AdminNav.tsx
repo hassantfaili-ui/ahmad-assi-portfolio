@@ -24,6 +24,8 @@ const LINKS = [
   { href: '/admin/media', label: 'Media' },
   /* The removable Job hunt module, src/features/jobs. Delete this line with it. */
   { href: '/admin/jobs', label: 'Job hunt' },
+  /* The removable floor plan module, src/features/plans. Delete this line with it. */
+  { href: '/admin/markaz', label: 'Markaz' },
 ];
 
 /**

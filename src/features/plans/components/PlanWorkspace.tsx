@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useRegisterUnsaved } from '@/components/admin/UnsavedWork';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -96,13 +97,9 @@ export function PlanWorkspace({
 
   const byNumber = useMemo(() => new Map(spaces.map((space) => [space.number, space])), [spaces]);
 
-  /* Leaving the page with a half typed room asks first. */
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  /* Leaving with a half typed room asks first, through the editing area's
+     own registry, which covers both the bar's links and closing the tab. */
+  useRegisterUnsaved(`plan:${building}`, dirty);
 
   useEffect(() => {
     const box = boxRef.current;
